@@ -1,0 +1,13 @@
+Package: nym
+Version: 1.0.1
+Depends: libc
+Source: feeds/nym/package
+SourceName: nym
+License: Apache-2.0 MIT
+LicenseFiles: LICENSE-APACHE LICENSE-MIT
+Section: net
+SourceDateEpoch: 1653681898
+Maintainer: Hans Bricks <hans@dialout.net>, Marcus Bright <marcus@dialout.net>
+Architecture: aarch64_generic
+Installed-Size: 4334309
+Description:  Nym Rust-lang package
