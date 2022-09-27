@@ -1,13 +1,13 @@
 Package: nym
-Version: 1.0.1
-Depends: libc
+Version: $NYM_GATEWAY_COMPILED_VERSION
+Depends: musl 
 Source: feeds/nym/package
 SourceName: nym
-License: Apache-2.0 MIT
-LicenseFiles: LICENSE-APACHE LICENSE-MIT
+License: Apache-2.0 MIT CC0-1.0
+LicenseFiles: LICENSE-APACHE LICENSE-MIT LICENSE-CC0-1.0
 Section: net
-SourceDateEpoch: 1653681898
+SourceDateEpoch: $NYM_GATEWAY_COMPILED_TIME 
 Maintainer: Hans Bricks <hans@dialout.net>, Marcus Bright <marcus@dialout.net>
-Architecture: aarch64_generic
-Installed-Size: 4334309
-Description:  Nym Rust-lang package
+Architecture: $NYM_GATEWAY_COMPILED_ARCHITECTURE
+Installed-Size: $NYM_GATEWAY_COMPILED_DATA_SIZE
+Description:  Nym Gateway Package
