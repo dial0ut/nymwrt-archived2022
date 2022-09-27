@@ -1,4 +1,5 @@
-GATEWAY_BUILD_DIR="./nymgatewaybuilder"
+ROOT_PATH=$(pwd)
+GATEWAY_BUILD_DIR=$ROOT_PATH/nymgatewaybuilder
 
 # ensure that rustup has each target toolchain
 target="aarch64-unknown-linux-musl"
@@ -17,7 +18,6 @@ BuildGateway() {
         git clone https://github.com/nymtech/nym.git $GATEWAY_BUILD_DIR/nym
     fi
 set -x
-    nym_version=""
     ( cd $GATEWAY_BUILD_DIR/nym ; git stash && git checkout develop && git pull )
     nym_version=$(cd $GATEWAY_BUILD_DIR/nym ; git tag | grep -P '^v(\d+\.)?(\d+\.)?(\*|\d+)$' | sort -g | tail -1 )
 
@@ -38,6 +38,7 @@ set -x
         mkdir $GATEWAY_BUILD_DIR/target/$(echo $i) 
         cp $GATEWAY_BUILD_DIR/nym/target/$(echo $i)/release/nym-gateway $GATEWAY_BUILD_DIR/target/$(echo $i)
     done
+    cd $ROOT_PATH
 }
 
 StructureOPKG() {
@@ -48,10 +49,10 @@ StructureOPKG() {
     ## edit the PATH to gatewaybuildir
     cd $GATEWAY_BUILD_DIR/target
     for i in *; do 
-        IFS="-" read -a targetArr <<< "$i"
-        echo "architecture:"
-        echo "${targetArr[0]}" 
-        BUILD_DIR=../nym_$(echo $nym_version)_$(echo "${targetArr[0]}")_generic &&
+        cd $GATEWAY_BUILD_DIR/target
+        IFS="-" read -r -a targetArr <<< "$i"
+        arch=$(echo "${targetArr[0]}")_generic
+        BUILD_DIR=$GATEWAY_BUILD_DIR/nym_$(echo $nym_version)_$(echo $arch)
         mkdir -p $BUILD_DIR/{data,control} && echo "setting up ${i} ...!" || echo "wtf????"
         mkdir -p $BUILD_DIR/data/{etc,usr}
         mkdir -p $BUILD_DIR/data/usr/bin
@@ -59,14 +60,51 @@ StructureOPKG() {
         BINDIR=$BUILD_DIR/data/usr/bin
 
         mv ${i}/nym-gateway $BINDIR/
+
+        # get Installed-Size for control file
+        tar -zcvf $BUILD_DIR/data.tar.gz $BUILD_DIR/data
+        IFS=" " read -r -a SizeArr <<< "$(file $BUILD_DIR/data.tar.gz)"
         
-        tar -zcvf $(echo $BUILD_DIR).ipkg $(echo $BUILD_DIR)
+        # get SourceDateEpoch for control file
+        epoch="$(stat --format='%.Y' $BUILD_DIR/data.tar.gz)"
+
+        # Temaplating for control file 
+        export NYM_GATEWAY_COMPILED_VERSION=$nym_version
+        export NYM_GATEWAY_COMPILED_TIME=$epoch
+        export NYM_GATEWAY_COMPILED_DATA_SIZE=${SizeArr[-1]}
+        export NYM_GATEWAY_COMPILED_ARCHITECTURE=$arch
+        echo "------------------------------------------------------"
+        echo $NYM_GATEWAY_COMPILED_VERSION $NYM_GATEWAY_COMPILED_TIME $NYM_GATEWAY_COMPILED_DATA_SIZE $NYM_GATEWAY_COMPILED_ARCHITECTURE
+        echo "------------------------------------------------------"
+        cp ../../basefiles/control/* $BUILD_DIR/control
+        envsubst  < ../../basefiles/control/control > $BUILD_DIR/control/control
+        cd $build_dir
+        # compress control
+        tar -zcvf control.tar.gz control
     done
+    cd $ROOT_PATH
 }
-    #BINDIR=$BUILD_DIR/data/usr/bin
-    #cp $3 $BINDIR/
 
+PackageIPKS() {
+    cd $GATEWAY_BUILD_DIR
+    for i in ./nym_*; do
+        cd $i
+        echo $i
+        tar -zcvf ../$(echo $i).ipk *
+        cd ..
+    done
+    cd $ROOT_PATH
+}
 
-BuildGateway
-StructureOPKG
+MoveIPKS() {
+    for i in $GATEWAY_BUILD_DIR/*.ipk; do
+        mv $i builds/
+    done
+    cd $ROOT_PATH
+}
+
+#BuildGateway
+#StructureOPKG
+PackageIPKS
+MoveIPKS
 
